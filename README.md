@@ -1,87 +1,77 @@
-# Broken Object Level Authorization (BOLA/IDOR)  
-**Student Information System – sis.umt.edu.vn**
+# UMT SIS BOLA/IDOR Security Report
 
-**Lỗ hổng nghiêm trọng cho phép sinh viên A đọc toàn bộ dữ liệu cá nhân, học tập và tài chính của sinh viên B chỉ bằng một token sinh viên hợp lệ.**
+> Responsible disclosure write-up by **Nguyen Quoc Minh**, a UMT student security reporter.
 
----
+This repository documents a confirmed **Broken Object Level Authorization (BOLA) / Insecure Direct Object Reference (IDOR)** issue in the UMT Student Information System (`sis.umt.edu.vn`).
 
-## Thông tin báo cáo
-- **Tên lỗ hổng**: Broken Object Level Authorization (BOLA) / Insecure Direct Object Reference (IDOR)
-- **Hệ thống**: Student Information System (SIS) – https://sis.umt.edu.vn  
-- **API chính**: https://apisis.umt.edu.vn/api/v1.0/
-- **Phương pháp phát hiện**: Black-box / Gray-box, authenticated (read-only)
-- **Reporter**: Nguyễn Quốc Minh  
-- **Student ID**: 2403700068  
-- **Email**: 2403700068@st.umt.edu.vn  
-- **Ngày báo cáo**: 02/05/2026  
-- **Severity**: **Critical** (CVSS v4.0: 9.1)
+The report is intentionally public-safe: it preserves the technical evidence, affected endpoint classes, impact, and remediation guidance while excluding bearer tokens and raw personal data.
 
-## Tóm tắt lỗ hổng
-Một sinh viên bình thường (Student A) có thể đọc dữ liệu của bất kỳ sinh viên nào khác (Student B) chỉ bằng cách thay đổi các tham số `ses_studentid`, `studentId` hoặc các object identifier trong request.
+## Executive Summary
 
-- **Authentication**: Có (token hợp lệ)
-- **Object-level Authorization**: Không tồn tại trên nhiều endpoint read-only
-- **Phạm vi ảnh hưởng**: Hàng chục endpoint, bao gồm thông tin cá nhân (PII), điểm số, học phí, degree plan, lịch học...
+A regular authenticated student account, referred to as **Student A**, could access data belonging to **Student B** by changing object identifiers such as `ses_studentid` in read-only API requests.
 
-**Chỉ cần 1 token sinh viên hợp lệ là có thể khai thác.**
+Authentication was enforced, but object-level authorization was missing or inconsistent across several sensitive SIS endpoints.
 
-## Danh sách endpoint bị ảnh hưởng (một phần)
+## Key Findings
 
-| Endpoint | Loại dữ liệu | Mức độ nhạy cảm | Trạng thái |
-|----------|--------------|------------------|------------|
-| `/students/{studentBId}` | Hồ sơ cá nhân (PII) | Critical | 200 OK |
-| `/sessions/?ses_studentid=` | Lịch học, môn học | High | 200 OK |
-| `/testscores/student/{studentBId}` | Điểm số, điểm thành phần | Critical | 200 OK |
-| `/degreeplanners?ses_studentid=` | Degree planner, chương trình học | High | 200 OK |
-| `/financial/statstudentreceivables?ses_studentid=` | Học phí, công nợ, hỗ trợ tài chính | Critical | 200 OK |
-| `/orders/?ses_studentid=` | Đơn hàng, hóa đơn | High | 200 OK |
-| `/shoppingsessions/?ses_studentid=` | Thông tin thanh toán | High | 200 OK |
+| Area | Result |
+|---|---|
+| Vulnerability class | Broken Object Level Authorization / IDOR |
+| OWASP API Top 10 | API1:2023 Broken Object Level Authorization |
+| CWE | CWE-639, CWE-862 |
+| Technical severity | High |
+| Business severity | Critical |
+| Proposed CVSS v3.1 | 7.7 High, `AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N` |
+| Testing mode | Authenticated, black-box/gray-box, read-only |
+| Mutation endpoints | Not used |
 
-**Tổng cộng**: Hơn 98 sinh viên khác có thể bị lộ dữ liệu từ một tài khoản sinh viên bình thường (đã xác nhận qua nhiều kỳ học).
+## Confirmed Exposure
 
-## Tác động (Impact)
-- **PII**: Họ tên, email, số điện thoại, ngày sinh, CCCD, địa chỉ, thông tin phụ huynh.
-- **Học tập**: Điểm số, lịch học, degree plan, chương trình đào tạo.
-- **Tài chính**: Công nợ học phí, hỗ trợ tài chính, lịch sử thanh toán.
-- **Rủi ro thực tế**: Phishing, tống tiền, bán dữ liệu cá nhân, vi phạm quyền riêng tư, ảnh hưởng danh tiếng trường.
+The source leak endpoint returned nested `StudentSections` records containing identifiers for other students:
 
-## Cách tái hiện (Reproduction)
-1. Sử dụng token sinh viên hợp lệ (Student A).
-2. Lấy danh sách `ses_studentid` của các sinh viên khác qua endpoint `/classes/student/classdates`.
-3. Thay `ses_studentid` hoặc `studentId` bằng ID của sinh viên khác → nhận được dữ liệu đầy đủ.
+| Metric | Observed Value |
+|---|---:|
+| Classes returned | 8 |
+| Total `StudentSections` | 666 |
+| Unique student IDs in `StudentSections` | 99 |
+| Unique non-current-student IDs | 98 |
 
-**Mã tái hiện (pseudocode)** và code mẫu JavaScript/Node.js đã được cung cấp trong thư mục `docs/`.
+Those leaked IDs were then usable against other read-only endpoints to retrieve profile, academic, grade, financial, order, and shopping/payment metadata for another student.
 
-## Khuyến nghị khắc phục (Remediation)
-1. **Server-side ownership check**: Luôn so sánh `requestedStudentId` với `jwt.studentId` của người dùng hiện tại.
-2. **Không chấp nhận studentId từ client** trên endpoint sinh viên (resolve từ token).
-3. **Ẩn StudentSections** của sinh viên khác trong response `/classes/student/classdates` (chỉ trả về aggregate count nếu cần).
-4. **Role-based access**: Advisor chỉ xem được advisee của mình, faculty chỉ xem lớp mình dạy.
-5. **Logging & alerting**: Ghi log và cảnh báo khi một token truy cập nhiều studentId khác nhau.
-6. **Regression test**: Thêm test case Student A không được đọc dữ liệu Student B.
+## Repository Contents
 
-## Tham khảo
-- OWASP API Security Top 10 2023 – API1:2023 Broken Object Level Authorization
-- OWASP API Security Top 10 2019 – API1:2019 Broken Object Level Authorization
-- CWE-639: Authorization Bypass Through User-Controlled Key
-- CWE-862: Missing Authorization
+| Path | Description |
+|---|---|
+| `docs/index.md` | Documentation home page |
+| `docs/01-finding-summary.md` | Finding summary and verified scope |
+| `docs/02-affected-endpoints.md` | Affected endpoint matrix |
+| `docs/03-impact-analysis.md` | Privacy, academic, financial, and compliance impact |
+| `docs/04-technical-details.md` | Root cause and technical flow |
+| `docs/05-reproduction.md` | Safe read-only reproduction workflow |
+| `docs/06-remediation.md` | Recommended fixes and regression tests |
+| `docs/07-references.md` | Standards and references |
+| `docs/assets/sis_umt_idor_bola_report_sanitized_vi.pdf` | Original sanitized PDF artifact |
 
----
+## Safety Notes
 
-## Cấu trúc repository
-- `docs/` – Tài liệu chi tiết (đã redact toàn bộ PII)
-- `README.md` – Trang giới thiệu (file này)
-- `LICENSE` – MIT License
+- No bearer token is committed.
+- No raw unmasked PII is committed.
+- No payment, e-form, upload, attendance, or grade mutation was performed.
+- Reproduction steps are limited to authorized internal testing.
 
-**Mục tiêu**: Làm portfolio nghiên cứu bảo mật, minh chứng khả năng tìm và báo cáo lỗ hổng nghiêm trọng trong hệ thống giáo dục.
+## Recommended Reading Order
 
----
+1. [Finding Summary](docs/01-finding-summary.md)
+2. [Affected Endpoints](docs/02-affected-endpoints.md)
+3. [Technical Details](docs/04-technical-details.md)
+4. [Remediation](docs/06-remediation.md)
 
-**Lưu ý**:  
-Phiên bản public này đã **redact hoàn toàn** dữ liệu cá nhân (PII).  
-Phiên bản đầy đủ (có raw evidence) chỉ được lưu ở repo private.
+## Author
 
----
+**Nguyen Quoc Minh**  
+Student security reporter  
+UMT student ID: `2403700068`
 
-**Tác giả**: Nguyễn Quốc Minh (2403700068)  
-**Ngày cập nhật**: 02/05/2026
+## License
+
+This repository is licensed under the MIT License. The vulnerability evidence is provided for responsible disclosure, defensive remediation, and educational security review.

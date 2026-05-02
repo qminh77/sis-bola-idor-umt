@@ -1,0 +1,10 @@
+.DS_Store
+site/
+.cache/
+.env
+*.log
+*.aux
+*.out
+*.toc
+node_modules/
+__pycache__/
