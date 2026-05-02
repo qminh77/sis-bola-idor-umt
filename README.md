@@ -4,7 +4,7 @@
 
 This repository documents a confirmed **Broken Object Level Authorization (BOLA) / Insecure Direct Object Reference (IDOR)** issue in the UMT Student Information System (`sis.umt.edu.vn`).
 
-The report is intentionally public-safe: it preserves the technical evidence, affected endpoint classes, impact, and remediation guidance while excluding bearer tokens and raw personal data.
+This English write-up is derived from the 12-page confidential report `sis_umt_idor_bola_report_confidential.pdf`. The public repository intentionally preserves the technical findings, affected endpoint classes, impact, safe reproduction flow, and remediation guidance while excluding bearer tokens and raw personal data.
 
 ## Executive Summary
 
@@ -19,9 +19,10 @@ Authentication was enforced, but object-level authorization was missing or incon
 | Vulnerability class | Broken Object Level Authorization / IDOR |
 | OWASP API Top 10 | API1:2023 Broken Object Level Authorization |
 | CWE | CWE-639, CWE-862 |
-| Technical severity | High |
-| Business severity | Critical |
-| Proposed CVSS v3.1 | 7.7 High, `AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N` |
+| Severity | Critical |
+| Proposed CVSS v4.0 | 9.1 Critical, `AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N` |
+| Data impact | High: PII, academic data, financial data |
+| Exploitability | High: only a valid student token is required |
 | Testing mode | Authenticated, black-box/gray-box, read-only |
 | Mutation endpoints | Not used |
 
@@ -38,6 +39,8 @@ The source leak endpoint returned nested `StudentSections` records containing id
 
 Those leaked IDs were then usable against other read-only endpoints to retrieve profile, academic, grade, financial, order, and shopping/payment metadata for another student.
 
+Additional read-only validation across five date/term ranges returned `200 OK` and exposed the same `98` non-current-student IDs from the same normal student account. Profile, grade, and financial endpoints were not called in bulk for those IDs.
+
 ## Repository Contents
 
 | Path | Description |
@@ -50,12 +53,13 @@ Those leaked IDs were then usable against other read-only endpoints to retrieve 
 | `docs/05-reproduction.md` | Safe read-only reproduction workflow |
 | `docs/06-remediation.md` | Recommended fixes and regression tests |
 | `docs/07-references.md` | Standards and references |
-| `docs/assets/sis_umt_idor_bola_report_sanitized_vi.pdf` | Original sanitized PDF artifact |
+| `docs/assets/CONFIDENTIAL_REPORT_PUBLIC_REDACTION.md` | Public-redaction note for the confidential PDF |
 
 ## Safety Notes
 
 - No bearer token is committed.
 - No raw unmasked PII is committed.
+- The confidential PDF itself is not committed because it contains real sample data returned by the SIS API.
 - No payment, e-form, upload, attendance, or grade mutation was performed.
 - Reproduction steps are limited to authorized internal testing.
 

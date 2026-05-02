@@ -40,7 +40,9 @@ The classdates response included nested records similar to this sanitized exampl
 
 The key issue is that `ses_studentid` belonged to another student, not the authenticated user.
 
-## Sanitized Evidence Excerpts
+## Sanitized Evidence Excerpts From The Correct Confidential Report
+
+The source confidential report includes five raw evidence samples. Those samples contain real personal data returned by the SIS API, so the public repository keeps the structure and field-level proof but redacts direct identifiers and sensitive values.
 
 Profile data returned for another student:
 
@@ -74,6 +76,59 @@ Financial data returned for another student:
   }
 }
 ```
+
+First test score record returned for another student:
+
+```json
+{
+  "endpoint": "GET /testscores/student/{studentBId}",
+  "status": 200,
+  "body": {
+    "ses_testscoredecimal": "[REDACTED_SCORE_PRESENT]",
+    "ses_testsubject": "[COURSE_ASSESSMENT_NAME_PRESENT]",
+    "ses_percentoffinalgrade": "[REDACTED_PERCENTAGE_PRESENT]",
+    "ses_sessionid": "[SESSION_ID_PRESENT]",
+    "testcoretest": {
+      "ses_testcategory": 3
+    }
+  }
+}
+```
+
+First order record returned for another student:
+
+```json
+{
+  "endpoint": "GET /orders/?ses_studentid={studentBId}",
+  "status": 200,
+  "body": {
+    "order": "[ORDER_CODE_PRESENT]",
+    "ses_studentid": "[VICTIM_STUDENT_ID_PRESENT]",
+    "ses_student": "[VICTIM_STUDENT_CODE_PRESENT]",
+    "ses_studentname": "[VICTIM_NAME_PRESENT]",
+    "totalcourse": "5",
+    "totalcredit": "14",
+    "ses_term": "FALL_2025",
+    "paymentmethod": "[PAYMENT_METHOD_PRESENT]",
+    "ses_studentemail": "[VICTIM_STUDENT_EMAIL_PRESENT]",
+    "enrollmentdeadline": "2025-07-17T10:00:00.000Z"
+  }
+}
+```
+
+## Full-Scale Abuse Model
+
+The confidential report includes pseudocode showing how an attacker with a valid student token could chain the source leak with affected endpoints. The public-safe interpretation is:
+
+```text
+1. Resolve Student A internal ID from the authenticated session.
+2. Call classdates for Student A.
+3. Collect non-current-student IDs from StudentSections.
+4. For each leaked ID, the missing object-level authorization can be reused against profile, sessions, test scores, degree planner, program structure, receivables, orders, and shopping sessions.
+5. This would produce a dataset containing PII, academic records, grades, financial receivables, order/payment metadata, degree planner and course/session information.
+```
+
+This was not executed in bulk. The confidential verification confirmed detailed IDOR impact on one representative Student B and recorded aggregate counts for the broader exposed-ID scope.
 
 ## Why Frontend Controls Are Insufficient
 

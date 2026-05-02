@@ -1,6 +1,6 @@
 # UMT SIS BOLA/IDOR Report
 
-This documentation site presents a public-safe English version of a confirmed BOLA/IDOR finding affecting the UMT Student Information System.
+This documentation site presents a public-safe English version of the 12-page confidential BOLA/IDOR report affecting the UMT Student Information System.
 
 The issue was discovered and reported from the perspective of a regular student account. The testing approach was authenticated, black-box/gray-box, and read-only.
 
@@ -12,6 +12,8 @@ The issue was discovered and reported from the perspective of a regular student 
 | Primary API | `https://apisis.umt.edu.vn/api/v1.0/` |
 | Admin/helper API | `https://apisisadmin.umt.edu.vn/api/v2/` |
 | Vulnerability | Broken Object Level Authorization / IDOR |
+| Severity | Critical |
+| Proposed CVSS v4.0 | 9.1 Critical |
 | Confirmed impact | Cross-student data exposure |
 | Data classes | PII, academic data, grades, financial data, order/payment metadata |
 | Testing method | `GET` only for vulnerability verification |
@@ -30,6 +32,7 @@ This documentation intentionally excludes:
 - Full raw personal data.
 - Bulk dumps of student records.
 - Mutation requests or payloads that could change production data.
+- The original confidential PDF, because it contains real sample data returned by the SIS API.
 
 It includes enough detail for the system owner to reproduce, prioritize, and remediate the issue using authorized internal test accounts.
 

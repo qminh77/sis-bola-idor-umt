@@ -39,6 +39,12 @@ Observed source leak metrics:
 
 An attacker with a normal student account would not need to brute-force IDs. The system response itself provides IDs that can be reused against other endpoints.
 
+## Confirmed Bulk Exposure
+
+Additional read-only validation across five date/term ranges returned `200 OK` and exposed `98` non-current-student IDs from the same normal student account each time. This indicates a stable endpoint-level authorization flaw, not random response leakage.
+
+Only counts were recorded during this scope validation. Detailed profile, grade, and financial endpoints were not called in bulk.
+
 ## Scope Caveat
 
 The minimum confirmed scope is 98 other student IDs visible from one normal student account in the tested classdates response. The real scope may be larger across other classes, terms, cohorts, or accounts.
