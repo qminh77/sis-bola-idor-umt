@@ -1,0 +1,35 @@
+site_name: UMT SIS BOLA/IDOR Report
+site_description: Public-safe English write-up of a confirmed BOLA/IDOR finding in UMT SIS
+site_author: Nguyen Quoc Minh
+repo_url: https://github.com/qminh77/sis-bola-idor-umt
+repo_name: qminh77/sis-bola-idor-umt
+
+theme:
+  name: material
+  palette:
+    scheme: default
+    primary: indigo
+    accent: blue
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Finding Summary: 01-finding-summary.md
+  - Affected Endpoints: 02-affected-endpoints.md
+  - Impact Analysis: 03-impact-analysis.md
+  - Technical Details: 04-technical-details.md
+  - Safe Reproduction: 05-reproduction.md
+  - Remediation: 06-remediation.md
+  - References: 07-references.md
+
+markdown_extensions:
+  - admonition
+  - toc:
+      permalink: true
+  - tables
+  - fenced_code
+  - pymdownx.superfences
+  - pymdownx.highlight
