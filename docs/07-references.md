@@ -13,12 +13,18 @@
 - [OWASP Testing Guide: Authorization Testing](https://owasp.org/www-project-web-security-testing-guide/)
 - [NIST Privacy Framework](https://www.nist.gov/privacy-framework)
 
-## Report Artifact
+## Confidential Source Report
 
-The original sanitized PDF artifact is included at:
+The correct source document is the 12-page confidential English report:
 
 ```text
-docs/assets/sis_umt_idor_bola_report_sanitized_vi.pdf
+sis_umt_idor_bola_report_confidential.pdf
 ```
 
-The Markdown documentation in this repository is the English public-safe version prepared from that report.
+That PDF is not committed because it contains real sample data returned by the SIS API. The public-redaction note is included at:
+
+```text
+docs/assets/CONFIDENTIAL_REPORT_PUBLIC_REDACTION.md
+```
+
+The Markdown documentation in this repository is the English public-safe version prepared from the confidential report.

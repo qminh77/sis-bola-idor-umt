@@ -88,6 +88,41 @@ for (const path of checks) {
 }
 ```
 
+## Safe Scope-Estimation Pseudocode
+
+The correct confidential report also included a safer scope-estimation method. It records counts and hashes only, without calling detailed profile, grade, or financial endpoints for every exposed ID.
+
+```text
+PSEUDOCODE ONLY - SAFE SCOPE ESTIMATION
+
+dateRanges = [
+  { start: "2025-09-01", stop: "2025-12-31", label: "Fall 2025" },
+  { start: "2026-01-01", stop: "2026-04-30", label: "Spring 2026" },
+  { start: "2026-05-01", stop: "2026-05-31", label: "May 2026" }
+]
+
+allVictimHashes = empty set
+
+for each range in dateRanges:
+  response = GET /classes/student/classdates
+    ?ses_studentid={studentAId}
+    &ses_start={range.start}
+    &ses_stop={range.stop}
+
+  idsInRange = empty set
+
+  for each classItem in response:
+    for each sectionItem in classItem.StudentSections:
+      id = sectionItem.ses_studentid
+      if id exists and id != studentAId:
+        idsInRange.add(id)
+        allVictimHashes.add(SHA256(id).substring(0, 12))
+
+  print range.label, classCount, studentSectionCount, idsInRange.size
+
+print "Total unique non-current-student IDs (hashed):", allVictimHashes.size
+```
+
 ## Safety Requirements
 
 - Do not store bearer tokens in source files.

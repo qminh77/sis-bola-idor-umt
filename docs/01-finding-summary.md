@@ -14,10 +14,11 @@ The backend trusted client-supplied object identifiers when querying student rec
 
 | Category | Rating |
 |---|---|
-| Technical severity | High |
-| Business severity | Critical |
-| Proposed CVSS v3.1 | 7.7 High |
-| CVSS vector | `AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N` |
+| Severity | Critical |
+| Proposed CVSS v4.0 | 9.1 Critical |
+| CVSS vector | `AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N` |
+| Data impact | High: PII, academic data, financial data |
+| Exploitability | High: only a valid student token is required |
 | OWASP API Top 10 | API1:2023 Broken Object Level Authorization |
 | CWE | CWE-639, CWE-862 |
 
@@ -46,6 +47,20 @@ The student schedule/classdates response for Student A included nested `StudentS
 | Unique student IDs in `StudentSections` | 99 |
 | Unique non-current-student IDs | 98 |
 | Important fields | `ses_studentid`, `ses_student`, `ses_sessionid`, `ses_session`, `sectionid` |
+
+## Additional Confirmed Scope Validation
+
+Only `GET /classes/student/classdates` was called across representative date ranges. Counts were recorded, and detailed profile/grade/financial endpoints were not called in bulk for the newly observed IDs.
+
+| Test range | Date range | Status | Total sections | Other student IDs |
+|---|---|---:|---:|---:|
+| 2024 Fall | 2024-09-01 to 2024-12-31 | 200 | 666 | 98 |
+| 2025 Spring | 2025-01-01 to 2025-05-31 | 200 | 666 | 98 |
+| 2025 Summer | 2025-06-01 to 2025-08-31 | 200 | 666 | 98 |
+| 2025 Fall | 2025-09-01 to 2025-12-31 | 200 | 666 | 98 |
+| 2026 Spring-May | 2026-01-01 to 2026-05-31 | 200 | 666 | 98 |
+
+After deduplication, **98 student IDs not belonging to Student A** were exposed from one normal student account. The practical scope may be larger if other approved student accounts, classes, or terms are tested.
 
 ## Verified Attack Flow
 
